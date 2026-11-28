@@ -1,0 +1,359 @@
+================================================================================
+Function bodies are opaque
+================================================================================
+PUBLIC void A::f()
+{
+  restrict.thread = 0;
+  for (int i = 0; auto *p = g(i); i++) {}
+  if (x) { y("}"); z('{'); } // }
+  /* { */
+}
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (function_definition
+    (fiasco_visibility_specifier)
+    (primitive_type)
+    (function_declarator
+      (qualified_identifier
+        (namespace_identifier)
+        (identifier))
+      (parameter_list))
+    (compound_statement)))
+
+================================================================================
+Braces in literals and comments do not count
+================================================================================
+void f() { char const *s = R"x(})x"; auto t = u8"\"}"; long n = 1'000; }
+int g() { return '\''; }
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement))
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement)))
+
+================================================================================
+Class bodies and initializers are opaque
+================================================================================
+class A : public B<C{}>
+{
+  enum { X = Y{1}.z };
+  void f() { }
+};
+
+int x[] = { 1, { 2, 3 } };
+A b {};
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_specifier
+    (type_identifier)
+    (base_class_clause
+      (access_specifier)
+      (template_type
+        (type_identifier)
+        (template_argument_list
+          (compound_literal_expression
+            (type_identifier)
+            (initializer_list)))))
+    (field_declaration_list))
+  (declaration
+    (primitive_type)
+    (init_declarator
+      (array_declarator
+        (identifier))
+      (initializer_list)))
+  (declaration
+    (type_identifier)
+    (init_declarator
+      (identifier)
+      (initializer_list))))
+
+================================================================================
+Constructor initializers with braces
+================================================================================
+PUBLIC A::A(long x) noexcept
+  : Base<int>{1},   // {
+    a{int(x)}, m{M{1, 2}.a, 2},
+    f([]{ return 1; }())
+{}
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (function_definition
+    (fiasco_visibility_specifier)
+    (function_declarator
+      (qualified_identifier
+        (namespace_identifier)
+        (identifier))
+      (parameter_list
+        (parameter_declaration
+          (sized_type_specifier)
+          (identifier)))
+      (noexcept))
+    (field_initializer_list
+      (field_initializer
+        (template_method
+          (field_identifier)
+          (template_argument_list
+            (type_descriptor
+              (primitive_type))))
+        (initializer_list))
+      (comment)
+      (field_initializer
+        (field_identifier)
+        (initializer_list))
+      (field_initializer
+        (field_identifier)
+        (initializer_list))
+      (field_initializer
+        (field_identifier)
+        (argument_list
+          (call_expression
+            (lambda_expression
+              (lambda_capture_specifier)
+              (compound_statement))
+            (argument_list)))))
+    (compound_statement)))
+
+================================================================================
+Directives are tokens
+================================================================================
+#include "foo.h" // {
+#define X(a) \
+  do { a; /* } */ } while (0)
+void f(int a
+#ifdef B
+       , int b
+#endif
+      );
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_line)
+  (preproc_line)
+  (declaration
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list
+        (parameter_declaration
+          (primitive_type)
+          (identifier))
+        (preproc_line)
+        (parameter_declaration
+          (primitive_type)
+          (identifier))
+        (preproc_line)))))
+
+================================================================================
+Directives in bodies are tokens too
+================================================================================
+void f()
+{
+#ifdef X
+  g('}'); /* x */ #if TAG_ENABLED(a)
+  /* x */ #if 0
+  { }
+#endif
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement
+      (preproc_line)
+      (fiasco_tag_enabled)
+      (preproc_line)
+      (preproc_line)
+      (preproc_line))))
+
+================================================================================
+Text after #if 0 is disabled
+================================================================================
+#if 0
+void broken( { "
+#if 1
+don't
+#endif
+#else
+int live;
+#endif
+#if (0) // comment
+#elif 0
+x
+#elif X
+int y;
+#endif
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_line)
+  (preproc_disabled)
+  (preproc_line)
+  (declaration
+    (primitive_type)
+    (identifier))
+  (preproc_line)
+  (preproc_line)
+  (preproc_disabled)
+  (preproc_line)
+  (preproc_disabled)
+  (preproc_line)
+  (declaration
+    (primitive_type)
+    (identifier))
+  (preproc_line))
+
+================================================================================
+A section marker ends text after #if 0
+================================================================================
+#if 0
+int x;
+IMPLEMENTATION [ia32]:
+int y;
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_line)
+  (preproc_disabled)
+  (fiasco_implementation_section
+    (fiasco_tag_expression
+      (identifier)))
+  (declaration
+    (primitive_type)
+    (identifier)))
+
+================================================================================
+A preprocess-off region is a token
+================================================================================
+// preprocess off
+#define X(a) a // preprocess on
+X(1) {
+X(2) // preprocess on
+int x; // preprocess off
+int y;
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (fiasco_preprocess_off)
+  (declaration
+    (primitive_type)
+    (identifier))
+  (comment)
+  (declaration
+    (primitive_type)
+    (identifier)))
+
+================================================================================
+TAG_ENABLED
+================================================================================
+static_assert(TAG_ENABLED(!a || b), "msg");
+A::A() : x(TAG_ENABLED(a)) {}
+void f()
+{
+  if constexpr (TAG_ENABLED(a | {b, c})) { g(TAG_ENABLED(d)); }
+  TAG_ENABLEDX(e);
+}
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (static_assert_declaration
+    (fiasco_tag_enabled)
+    (string_literal))
+  (function_definition
+    (function_declarator
+      (qualified_identifier
+        (namespace_identifier)
+        (identifier))
+      (parameter_list))
+    (field_initializer_list
+      (field_initializer
+        (field_identifier)
+        (argument_list
+          (fiasco_tag_enabled))))
+    (compound_statement))
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement
+      (fiasco_tag_enabled)
+      (fiasco_tag_enabled))))
+
+================================================================================
+Literals with a hash
+================================================================================
+char const *s = "#define";
+char c = '#';
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (declaration
+    (primitive_type)
+    (type_qualifier)
+    (init_declarator
+      (pointer_declarator
+        (identifier))
+      (string_literal)))
+  (declaration
+    (primitive_type)
+    (init_declarator
+      (identifier)
+      (char_literal))))
+
+================================================================================
+Text after #if 0 up to the end of the file
+================================================================================
+#if 0
+int x;
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_line)
+  (preproc_disabled))
+
+================================================================================
+An unclosed brace group
+================================================================================
+void f() {
+  int x;
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement
+      (MISSING "}"))))

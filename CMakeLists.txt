@@ -18,7 +18,7 @@ endif()
 find_program(TREE_SITTER_CLI tree-sitter DOC "Tree-sitter CLI")
 
 # One grammar directory per dialect
-set(TREE_SITTER_DIALECTS fpp)
+set(TREE_SITTER_DIALECTS fpp fpp_outline)
 
 add_library(tree-sitter-fpp)
 foreach(dialect IN LISTS TREE_SITTER_DIALECTS)
@@ -55,5 +55,6 @@ install(TARGETS tree-sitter-fpp
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 
 add_custom_target(ts-test "${TREE_SITTER_CLI}" test
+                  COMMAND "${CMAKE_COMMAND}" -E chdir fpp_outline "${TREE_SITTER_CLI}" test
                   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                   COMMENT "tree-sitter test")

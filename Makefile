@@ -7,7 +7,7 @@ HOMEPAGE_URL := https://github.com/tree-sitter/tree-sitter-fpp
 VERSION := 0.23.4
 
 # repository: one grammar directory per dialect
-DIALECTS := fpp
+DIALECTS := fpp fpp_outline
 
 TS ?= tree-sitter
 
@@ -92,5 +92,6 @@ clean:
 
 test:
 	$(TS) test
+	cd fpp_outline && $(TS) test
 
 .PHONY: all install uninstall clean test

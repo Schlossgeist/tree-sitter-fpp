@@ -25,4 +25,5 @@ type Language = {
 };
 
 declare const fpp: Language;
-export = { fpp };
+declare const fpp_outline: Language;
+export = { fpp, fpp_outline };

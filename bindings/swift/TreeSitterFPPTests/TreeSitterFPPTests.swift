@@ -9,4 +9,11 @@ final class TreeSitterFPPTests: XCTestCase {
         XCTAssertNoThrow(try parser.setLanguage(language),
                          "Error loading FPP grammar")
     }
+
+    func testCanLoadOutlineGrammar() throws {
+        let parser = Parser()
+        let language = Language(language: tree_sitter_fpp_outline())
+        XCTAssertNoThrow(try parser.setLanguage(language),
+                         "Error loading FPP outline grammar")
+    }
 }

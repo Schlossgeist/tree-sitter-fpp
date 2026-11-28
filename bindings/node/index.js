@@ -8,4 +8,5 @@ module.exports =
 
 try {
   module.exports.fpp.nodeTypeInfo = require("../../fpp/src/node-types.json");
+  module.exports.fpp_outline.nodeTypeInfo = require("../../fpp_outline/src/node-types.json");
 } catch (_) {}

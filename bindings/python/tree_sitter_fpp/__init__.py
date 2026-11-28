@@ -1,6 +1,6 @@
 """FPP grammar for tree-sitter"""
 
-from ._binding import language_fpp
+from ._binding import language_fpp, language_fpp_outline
 
 
 def _get_query(name, file):
@@ -26,6 +26,7 @@ def __getattr__(name):
 
 __all__ = [
     "language_fpp",
+    "language_fpp_outline",
     "HIGHLIGHTS_QUERY",
     "INJECTIONS_QUERY",
     "TAGS_QUERY",

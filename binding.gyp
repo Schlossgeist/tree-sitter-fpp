@@ -12,6 +12,8 @@
         "bindings/node/binding.cc",
         "fpp/src/parser.c",
         "fpp/src/scanner.c",
+        "fpp_outline/src/parser.c",
+        "fpp_outline/src/scanner.c",
       ],
       "conditions": [
         ["OS!='win'", {

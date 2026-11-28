@@ -37,6 +37,8 @@ setup(
                 "bindings/python/tree_sitter_fpp/binding.c",
                 "fpp/src/parser.c",
                 "fpp/src/scanner.c",
+                "fpp_outline/src/parser.c",
+                "fpp_outline/src/scanner.c",
             ],
             extra_compile_args=[
                 "-std=c11",

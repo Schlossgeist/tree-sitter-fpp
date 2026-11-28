@@ -31,6 +31,9 @@
     "tree-sitter.json",
     "fpp/package.json",
     "fpp/src/**",
+    "fpp_outline/grammar.js",
+    "fpp_outline/package.json",
+    "fpp_outline/src/**",
     "common/**",
     "*.wasm"
   ],

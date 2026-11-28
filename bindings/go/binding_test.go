@@ -13,3 +13,10 @@ func TestCanLoadFppGrammar(t *testing.T) {
 		t.Errorf("Error loading FPP grammar")
 	}
 }
+
+func TestCanLoadFppOutlineGrammar(t *testing.T) {
+	language := tree_sitter.NewLanguage(tree_sitter_fpp.LanguageFppOutline())
+	if language == nil {
+		t.Errorf("Error loading FPP outline grammar")
+	}
+}

@@ -20,6 +20,16 @@
       "injections": "queries/injections.scm",
       "tags": "queries/tags.scm",
       "injection-regex": "^fpp$"
+    },
+    {
+      "name": "fpp_outline",
+      "camelcase": "FPPOutline",
+      "scope": "source.fpp.outline",
+      "path": "fpp_outline",
+      "external-files": [
+        "common/scanner.h"
+      ],
+      "file-types": []
     }
   ],
   "metadata": {

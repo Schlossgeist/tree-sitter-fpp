@@ -56,16 +56,110 @@ const pointerDeclarator = ($, declarator) => prec.dynamic(1, prec.right(seq(
   field('declarator', declarator),
 )));
 
+// The outline dialect: a brace group (a function or class body, an
+// initializer list, ...) is `{` and `}` around opaque text, which the
+// external scanner skips up to the matching `}`, except for TAG_ENABLED()
+// calls and directives.  It also makes every preprocessor directive one
+// token, and the text after `#if 0` and the regions between
+// `// preprocess off` and `// preprocess on` too.  Unexpanded macros, preprocessor conditionals and
+// code tree-sitter-cpp cannot parse in bodies or between directives
+// therefore do not affect the rest of the tree.
+//
+// The brace rules keep their precedence (compound_statement has -1), so
+// where tree-sitter-cpp can only tell them apart by their contents, the
+// outline dialect decides like tree-sitter-cpp does for empty braces: e.g.
+// `A b {};` is a declaration with an initializer list.
+const opaqueBraces = ($, original) => {
+  const braces = seq(
+    alias($._opaque_open, '{'),
+    repeat(choice($._opaque_text, $.fiasco_tag_enabled)),
+    alias($._opaque_close, '}'),
+  );
+  return original.type.startsWith('PREC') ? {...original, content: braces} : braces;
+};
+
+const outlineRules = {
+  compound_statement: opaqueBraces,
+  declaration_list: opaqueBraces,
+  enumerator_list: opaqueBraces,
+  field_declaration_list: opaqueBraces,
+  initializer_list: opaqueBraces,
+  requirement_seq: opaqueBraces,
+
+  // `TAG_ENABLED(tags)` outside of brace groups, e.g. in a static_assert.
+  expression: ($, original) => choice(original, $.fiasco_tag_enabled),
+
+  // Literals are single tokens, so that no extra starts inside them (e.g. a
+  // preproc_line at the '#' of "#x").
+  string_literal: _ => token(seq(
+    choice('L"', 'u"', 'U"', 'u8"', '"'),
+    repeat(choice(/[^"\\\n]/, /\\(.|\r?\n)/)),
+    '"',
+  )),
+  char_literal: _ => token(seq(
+    choice('L\'', 'u\'', 'U\'', 'u8\'', '\''),
+    repeat1(choice(/[^'\\\n]/, /\\(.|\r?\n)/)),
+    '\'',
+  )),
+};
+
+// The external tokens of the outline dialect (after those of tree-sitter-cpp;
+// the order is that of fpp_outline/src/scanner.c), and those that are extras.
+const outlineExternals = ($) => [
+  $._opaque_open,
+  $._opaque_text,
+  $._opaque_close,
+  $.fiasco_tag_enabled,
+  $.preproc_line,
+  $.preproc_disabled,
+  $.fiasco_preprocess_off,
+];
+// A choice without tree-sitter-c's preprocessor rules, which never match in
+// the outline dialect: its scanner makes every directive a preproc_line.
+const withoutPreproc = (rule) => ({
+  ...rule,
+  members: rule.members.filter((member) =>
+    !(member.type === 'SYMBOL' && member.name.startsWith('preproc_'))),
+});
+
+// Conflicts of tree-sitter-cpp and fpp that only arise in brace groups and
+// literals, and so not in the outline dialect.
+const outlineFreeConflicts = [
+  ['_declaration_modifiers', 'using_declaration'],
+  ['comma_expression', 'initializer_list'],
+  ['expression', 'identifier_parameter_pack_expansion'],
+  ['expression', '_lambda_capture_identifier'],
+  ['_string', 'concatenated_string'],
+  ['expression', '_lambda_capture'],
+  ['expression', 'structured_binding_declarator', '_lambda_capture_identifier'],
+];
+const isOutlineFree = (conflict) => outlineFreeConflicts.some((names) =>
+  names.length === conflict.length && conflict.every((rule) => names.includes(rule.name)));
+
+const outlineExtras = ($) => [
+  $.preproc_line,
+  $.preproc_disabled,
+  $.fiasco_preprocess_off,
+];
+
 /**
  * The grammar of a dialect:
  *
  * - fpp: the FPP language as an extension of C++.
+ * - fpp_outline: FPP with opaque brace groups, directives and disabled
+ *   code, for tools that only need the declarations (see outlineRules).
  *
  * @param {string} dialect
  * @returns {object}
  */
 module.exports = (dialect) => grammar(CPP, {
   name: dialect,
+
+  externals: ($, original) => dialect === 'fpp_outline' ?
+    original.concat(outlineExternals($)) : original,
+
+  extras: ($, original) => dialect === 'fpp_outline' ?
+    original.concat(outlineExtras($)) : original,
 
   supertypes: ($, original) => original.concat([
     $.fiasco_section,
@@ -76,11 +170,11 @@ module.exports = (dialect) => grammar(CPP, {
     [$._declaration_specifiers, $.linkage_specification, $.template_declaration, $._constructor_specifiers],
     [$.linkage_specification, $.template_declaration, $._constructor_specifiers],
     [$._string, $.concatenated_string],
-  ]),
+  ]).filter((conflict) => dialect !== 'fpp_outline' || !isOutlineFree(conflict)),
 
   rules: {
     _top_level_item: ($, original) => choice(
-      original,
+      dialect === 'fpp_outline' ? withoutPreproc(original) : original,
       $.fiasco_section,
       $.fiasco_extension,
     ),
@@ -300,5 +394,7 @@ module.exports = (dialect) => grammar(CPP, {
       field('function', $.identifier),
       field('arguments', $.argument_list),
     )),
+
+    ...(dialect === 'fpp_outline' ? outlineRules : {}),
   },
 });

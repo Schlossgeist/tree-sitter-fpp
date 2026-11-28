@@ -13,8 +13,20 @@ Section tag expressions support negation (`!`), conjunction (`-`, `&&`, `&`), di
 Like [tree-sitter-typescript](https://github.com/tree-sitter/tree-sitter-typescript), the repository holds the grammar's dialects in directories of their own, each with its generated parser in `src/`:
 
 - `fpp/`: the FPP language (`tree_sitter_fpp()` in C, `language_fpp()` in Python, `LANGUAGE_FPP` in Rust, `LanguageFpp()` in Go, `.fpp` in Node.js).
+- `fpp_outline/`: the outline of FPP, for tools that only need the declarations, such as Fiasco's preprocess (`tree_sitter_fpp_outline()`, `language_fpp_outline()`, `LANGUAGE_FPP_OUTLINE`, `LanguageFppOutline()`, `.fpp_outline`). See below.
 
-`common/define-grammar.js` defines the grammar of each dialect, and `common/scanner.h` holds the external scanner of tree-sitter-cpp (raw string literals), which each dialect's `src/scanner.c` uses. To regenerate a parser, run `tree-sitter generate` in the dialect's directory. `tree-sitter test` in the repository root runs the tests in `test/` (corpus and highlighting) for `fpp`.
+`common/define-grammar.js` defines the grammar of each dialect, and `common/scanner.h` holds the external scanner of tree-sitter-cpp (raw string literals), which each dialect's `src/scanner.c` uses. To regenerate a parser, run `tree-sitter generate` in the dialect's directory. `tree-sitter test` in the repository root runs the tests in `test/` (corpus and highlighting) for `fpp`, and in `fpp_outline/` those in `fpp_outline/test/` for `fpp_outline`; `make test` runs both.
+
+## The outline dialect
+
+`fpp_outline` parses the same language, but does not look into what a tool that splits a module into declarations does not need, so that code tree-sitter-cpp cannot parse there does not spoil the rest of the tree:
+
+- Brace groups (function and class bodies, initializer lists, enumerator lists, namespace bodies, requirement sequences) are `{` and `}` around opaque text, except for `fiasco_tag_enabled` tokens (`TAG_ENABLED(tags)`) and directives. The external scanner skips the text up to the matching `}`; braces in comments, literals and directives do not count (but those after `#if 0` do). Where tree-sitter-cpp can only tell brace rules apart by their contents, the dialect decides like tree-sitter-cpp does for empty braces (e.g. `A b {};` is a declaration with an initializer list).
+- Every preprocessor directive is a `preproc_line` token up to the newline that ends it (not escaped, not in a comment); tree-sitter-c's preprocessor rules are not used. Directives are extras, so they may appear in the middle of a declaration.
+- The text after `#if 0` (and after an `#elif 0` that follows it) up to the matching `#else`, `#elif` or `#endif`, a section marker or the end of the file is a `preproc_disabled` token.
+- A `// preprocess off` comment at the start of a line, and the text up to and including a `// preprocess on` comment that ends a line, is a `fiasco_preprocess_off` token.
+- `TAG_ENABLED(tags)` is a `fiasco_tag_enabled` token in expressions too, e.g. in a `static_assert`.
+- String and character literals are single tokens.
 
 ## References
 

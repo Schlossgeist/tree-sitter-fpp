@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 const TSLanguage *tree_sitter_fpp(void);
+const TSLanguage *tree_sitter_fpp_outline(void);
 
 #ifdef __cplusplus
 }

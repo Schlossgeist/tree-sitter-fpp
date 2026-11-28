@@ -20,6 +20,8 @@ include = [
   "common/*",
   "fpp/grammar.js",
   "fpp/src/*",
+  "fpp_outline/grammar.js",
+  "fpp_outline/src/*",
   "queries/*",
   "tree-sitter.json",
 ]

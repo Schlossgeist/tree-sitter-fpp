@@ -3,6 +3,7 @@
 typedef struct TSLanguage TSLanguage;
 
 extern "C" TSLanguage *tree_sitter_fpp();
+extern "C" TSLanguage *tree_sitter_fpp_outline();
 
 // "tree-sitter", "language" hashed with BLAKE2
 const napi_type_tag LANGUAGE_TYPE_TAG = {
@@ -16,7 +17,14 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     fpp_language.TypeTag(&LANGUAGE_TYPE_TAG);
     fpp["language"] = fpp_language;
 
+    auto fpp_outline = Napi::Object::New(env);
+    fpp_outline["name"] = Napi::String::New(env, "fpp_outline");
+    auto fpp_outline_language = Napi::External<TSLanguage>::New(env, tree_sitter_fpp_outline());
+    fpp_outline_language.TypeTag(&LANGUAGE_TYPE_TAG);
+    fpp_outline["language"] = fpp_outline_language;
+
     exports["fpp"] = fpp;
+    exports["fpp_outline"] = fpp_outline;
     return exports;
 }
 
