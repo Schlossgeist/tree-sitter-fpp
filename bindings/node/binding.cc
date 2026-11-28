@@ -10,10 +10,13 @@ const napi_type_tag LANGUAGE_TYPE_TAG = {
 };
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
-    exports["name"] = Napi::String::New(env, "fpp");
-    auto language = Napi::External<TSLanguage>::New(env, tree_sitter_fpp());
-    language.TypeTag(&LANGUAGE_TYPE_TAG);
-    exports["language"] = language;
+    auto fpp = Napi::Object::New(env);
+    fpp["name"] = Napi::String::New(env, "fpp");
+    auto fpp_language = Napi::External<TSLanguage>::New(env, tree_sitter_fpp());
+    fpp_language.TypeTag(&LANGUAGE_TYPE_TAG);
+    fpp["language"] = fpp_language;
+
+    exports["fpp"] = fpp;
     return exports;
 }
 

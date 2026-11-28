@@ -4,7 +4,10 @@
       "name": "fpp",
       "camelcase": "FPP",
       "scope": "source.fpp",
-      "path": ".",
+      "path": "fpp",
+      "external-files": [
+        "common/scanner.h"
+      ],
       "file-types": [
         "cpp"
       ],

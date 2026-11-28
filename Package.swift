@@ -15,14 +15,14 @@ let package = Package(
             dependencies: [],
             path: ".",
             sources: [
-                "src/parser.c",
-                "src/scanner.c",
+                "fpp/src/parser.c",
+                "fpp/src/scanner.c",
             ],
             resources: [
                 .copy("queries")
             ],
             publicHeadersPath: "bindings/swift",
-            cSettings: [.headerSearchPath("src")]
+            cSettings: [.headerSearchPath("fpp/src")]
         ),
         .testTarget(
             name: "TreeSitterFPPTests",

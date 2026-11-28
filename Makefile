@@ -6,8 +6,8 @@ LANGUAGE_NAME := tree-sitter-fpp
 HOMEPAGE_URL := https://github.com/tree-sitter/tree-sitter-fpp
 VERSION := 0.23.4
 
-# repository
-SRC_DIR := src
+# repository: one grammar directory per dialect
+DIALECTS := fpp
 
 TS ?= tree-sitter
 
@@ -18,16 +18,16 @@ LIBDIR ?= $(PREFIX)/lib
 PCLIBDIR ?= $(LIBDIR)/pkgconfig
 
 # source/object files
-PARSER := $(SRC_DIR)/parser.c
-EXTRAS := $(filter-out $(PARSER),$(wildcard $(SRC_DIR)/*.c))
-OBJS := $(patsubst %.c,%.o,$(PARSER) $(EXTRAS))
+PARSERS := $(DIALECTS:%=%/src/parser.c)
+EXTRAS := $(DIALECTS:%=%/src/scanner.c)
+OBJS := $(patsubst %.c,%.o,$(PARSERS) $(EXTRAS))
 
 # flags
 ARFLAGS ?= rcs
-override CFLAGS += -I$(SRC_DIR) -std=c11 -fPIC
+override CFLAGS += -std=c11 -fPIC
 
 # ABI versioning
-SONAME_MAJOR = $(shell sed -n 's/\#define LANGUAGE_VERSION //p' $(PARSER))
+SONAME_MAJOR = $(shell sed -n 's/\#define LANGUAGE_VERSION //p' $(firstword $(PARSERS)))
 SONAME_MINOR = $(word 1,$(subst ., ,$(VERSION)))
 
 # OS-specific bits
@@ -65,8 +65,10 @@ $(LANGUAGE_NAME).pc: bindings/c/$(LANGUAGE_NAME).pc.in
 		-e 's|@PROJECT_HOMEPAGE_URL@|$(HOMEPAGE_URL)|' \
 		-e 's|@CMAKE_INSTALL_PREFIX@|$(PREFIX)|' $< > $@
 
-$(PARSER): $(SRC_DIR)/grammar.json
-	$(TS) generate $^
+%/src/parser.c: %/src/grammar.json
+	cd $* && $(TS) generate src/grammar.json
+
+$(EXTRAS:.c=.o): common/scanner.h
 
 install: all
 	install -d '$(DESTDIR)$(INCLUDEDIR)'/tree_sitter '$(DESTDIR)$(PCLIBDIR)' '$(DESTDIR)$(LIBDIR)'

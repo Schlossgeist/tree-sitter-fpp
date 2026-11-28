@@ -7,5 +7,5 @@ module.exports =
     : require("node-gyp-build")(root);
 
 try {
-  module.exports.nodeTypeInfo = require("../../src/node-types.json");
+  module.exports.fpp.nodeTypeInfo = require("../../fpp/src/node-types.json");
 } catch (_) {}

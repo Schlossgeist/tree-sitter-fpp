@@ -4,13 +4,13 @@ typedef struct TSLanguage TSLanguage;
 
 TSLanguage *tree_sitter_fpp(void);
 
-static PyObject* _binding_language(PyObject *Py_UNUSED(self), PyObject *Py_UNUSED(args)) {
+static PyObject* _binding_language_fpp(PyObject *Py_UNUSED(self), PyObject *Py_UNUSED(args)) {
     return PyCapsule_New(tree_sitter_fpp(), "tree_sitter.Language", NULL);
 }
 
 static PyMethodDef methods[] = {
-    {"language", _binding_language, METH_NOARGS,
-     "Get the tree-sitter language for this grammar."},
+    {"language_fpp", _binding_language_fpp, METH_NOARGS,
+     "Get the tree-sitter language for FPP."},
     {NULL, NULL, 0, NULL}
 };
 

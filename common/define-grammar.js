@@ -1,6 +1,7 @@
 /**
  * @file FPP grammar for tree-sitter: Fiasco's Preprocess C++ dialect,
- *       as an extension of tree-sitter-cpp.
+ *       as an extension of tree-sitter-cpp.  defineGrammar() returns the
+ *       grammar of a dialect (see fpp/grammar.js).
  * @author Nick Naumann <nick.naumann@mailbox.tu-dresden.de>
  * @license MIT
  */
@@ -55,8 +56,16 @@ const pointerDeclarator = ($, declarator) => prec.dynamic(1, prec.right(seq(
   field('declarator', declarator),
 )));
 
-module.exports = grammar(CPP, {
-  name: 'fpp',
+/**
+ * The grammar of a dialect:
+ *
+ * - fpp: the FPP language as an extension of C++.
+ *
+ * @param {string} dialect
+ * @returns {object}
+ */
+module.exports = (dialect) => grammar(CPP, {
+  name: dialect,
 
   supertypes: ($, original) => original.concat([
     $.fiasco_section,

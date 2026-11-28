@@ -7,8 +7,8 @@ import (
 	tree_sitter_fpp "github.com/Schlossgeist/tree-sitter-fpp/bindings/go"
 )
 
-func TestCanLoadGrammar(t *testing.T) {
-	language := tree_sitter.NewLanguage(tree_sitter_fpp.Language())
+func TestCanLoadFppGrammar(t *testing.T) {
+	language := tree_sitter.NewLanguage(tree_sitter_fpp.LanguageFpp())
 	if language == nil {
 		t.Errorf("Error loading FPP grammar")
 	}

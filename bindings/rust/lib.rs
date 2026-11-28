@@ -1,6 +1,6 @@
 //! This crate provides Fiasco Preprocess C++ dialect support for the [tree-sitter][] parsing library.
 //!
-//! Typically, you will use the [LANGUAGE][] constant to add this language to a
+//! Typically, you will use the [LANGUAGE_FPP][] constant to add this language to a
 //! tree-sitter [Parser][], and then use the parser to parse some code:
 //!
 //! ```
@@ -12,7 +12,7 @@
 //! }
 //! "#;
 //! let mut parser = tree_sitter::Parser::new();
-//! let language = tree_sitter_fpp::LANGUAGE;
+//! let language = tree_sitter_fpp::LANGUAGE_FPP;
 //! parser
 //!     .set_language(&language.into())
 //!     .expect("Error loading C++ parser");
@@ -29,15 +29,15 @@ extern "C" {
     fn tree_sitter_fpp() -> *const ();
 }
 
-/// The tree-sitter [`LanguageFn`][LanguageFn] for this grammar.
+/// The tree-sitter [`LanguageFn`][LanguageFn] for the FPP grammar.
 ///
 /// [LanguageFn]: https://docs.rs/tree-sitter-language/*/tree_sitter_language/struct.LanguageFn.html
-pub const LANGUAGE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_fpp) };
+pub const LANGUAGE_FPP: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_fpp) };
 
-/// The content of the [`node-types.json`][] file for this grammar.
+/// The content of the [`node-types.json`][] file for the FPP grammar.
 ///
 /// [`node-types.json`]: https://tree-sitter.github.io/tree-sitter/using-parsers#static-node-types
-pub const NODE_TYPES: &str = include_str!("../../src/node-types.json");
+pub const FPP_NODE_TYPES: &str = include_str!("../../fpp/src/node-types.json");
 
 /// The syntax highlighting query for this language.
 pub const HIGHLIGHT_QUERY: &str = include_str!("../../queries/highlights.scm");
@@ -48,10 +48,10 @@ pub const TAGS_QUERY: &str = include_str!("../../queries/tags.scm");
 #[cfg(test)]
 mod tests {
     #[test]
-    fn test_can_load_grammar() {
+    fn test_can_load_fpp_grammar() {
         let mut parser = tree_sitter::Parser::new();
         parser
-            .set_language(&super::LANGUAGE.into())
+            .set_language(&super::LANGUAGE_FPP.into())
             .expect("Error loading FPP parser");
     }
 }

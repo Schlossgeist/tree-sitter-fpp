@@ -35,8 +35,8 @@ setup(
             name="_binding",
             sources=[
                 "bindings/python/tree_sitter_fpp/binding.c",
-                "src/parser.c",
-                "src/scanner.c",
+                "fpp/src/parser.c",
+                "fpp/src/scanner.c",
             ],
             extra_compile_args=[
                 "-std=c11",
@@ -50,7 +50,7 @@ setup(
                 ("PY_SSIZE_T_CLEAN", None),
                 ("TREE_SITTER_HIDE_SYMBOLS", None),
             ],
-            include_dirs=["src"],
+            include_dirs=["fpp/src"],
             py_limited_api=True,
         )
     ],

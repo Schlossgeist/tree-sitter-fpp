@@ -23,13 +23,15 @@
     "c++"
   ],
   "files": [
-    "grammar.js",
-    "tree-sitter.json",
     "binding.gyp",
     "prebuilds/**",
     "bindings/node/*",
     "queries/*",
-    "src/**",
+    "fpp/grammar.js",
+    "tree-sitter.json",
+    "fpp/package.json",
+    "fpp/src/**",
+    "common/**",
     "*.wasm"
   ],
   "dependencies": {
@@ -57,9 +59,7 @@
   },
   "scripts": {
     "install": "node-gyp-build",
-    "lint": "eslint grammar.js",
-    "prestart": "tree-sitter build --wasm",
-    "start": "tree-sitter playground",
+    "lint": "eslint common/define-grammar.js",
     "test": "node --test bindings/node/*_test.js"
   }
 }

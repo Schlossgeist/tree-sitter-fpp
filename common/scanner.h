@@ -1,5 +1,13 @@
-#include "tree_sitter/alloc.h"
-#include "tree_sitter/parser.h"
+// The external scanner of tree-sitter-cpp (raw string literals), shared by the
+// dialects.  Each dialect's src/scanner.c defines the scanner functions of its
+// language with the functions here; the first external tokens of every
+// dialect are those of tree-sitter-cpp, in this order.
+//
+// Include this after "tree_sitter/alloc.h" and "tree_sitter/parser.h" (from
+// the dialect's src/, which is not on the include path of every binding).
+
+#ifndef TREE_SITTER_FPP_COMMON_SCANNER_H_
+#define TREE_SITTER_FPP_COMMON_SCANNER_H_
 
 #include <assert.h>
 #include <string.h>
@@ -94,13 +102,13 @@ static bool scan_raw_string_content(Scanner *scanner, TSLexer *lexer) {
     }
 }
 
-void *tree_sitter_fpp_external_scanner_create() {
+static void *cpp_scanner_create(void) {
     Scanner *scanner = (Scanner *)ts_calloc(1, sizeof(Scanner));
     memset(scanner, 0, sizeof(Scanner));
     return scanner;
 }
 
-bool tree_sitter_fpp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
+static bool cpp_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
     if (valid_symbols[RAW_STRING_DELIMITER] && valid_symbols[RAW_STRING_CONTENT]) {
@@ -122,7 +130,7 @@ bool tree_sitter_fpp_external_scanner_scan(void *payload, TSLexer *lexer, const 
     return false;
 }
 
-unsigned tree_sitter_fpp_external_scanner_serialize(void *payload, char *buffer) {
+static unsigned cpp_scanner_serialize(void *payload, char *buffer) {
     static_assert(MAX_DELIMITER_LENGTH * sizeof(wchar_t) < TREE_SITTER_SERIALIZATION_BUFFER_SIZE,
                   "Serialized delimiter is too long!");
 
@@ -132,7 +140,7 @@ unsigned tree_sitter_fpp_external_scanner_serialize(void *payload, char *buffer)
     return (unsigned)size;
 }
 
-void tree_sitter_fpp_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
+static void cpp_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     assert(length % sizeof(wchar_t) == 0 && "Can't decode serialized delimiter!");
 
     Scanner *scanner = (Scanner *)payload;
@@ -142,7 +150,9 @@ void tree_sitter_fpp_external_scanner_deserialize(void *payload, const char *buf
     }
 }
 
-void tree_sitter_fpp_external_scanner_destroy(void *payload) {
+static void cpp_scanner_destroy(void *payload) {
     Scanner *scanner = (Scanner *)payload;
     ts_free(scanner);
 }
+
+#endif // TREE_SITTER_FPP_COMMON_SCANNER_H_

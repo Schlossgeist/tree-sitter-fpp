@@ -6,6 +6,6 @@ import tree_sitter, tree_sitter_fpp
 class TestLanguage(TestCase):
     def test_can_load_grammar(self):
         try:
-            tree_sitter.Language(tree_sitter_fpp.language())
+            tree_sitter.Language(tree_sitter_fpp.language_fpp())
         except Exception:
             self.fail("Error loading FPP grammar")

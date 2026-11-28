@@ -24,5 +24,5 @@ type Language = {
   nodeTypeInfo: NodeInfo[];
 };
 
-declare const language: Language;
-export = language;
+declare const fpp: Language;
+export = { fpp };

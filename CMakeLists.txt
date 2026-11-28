@@ -17,18 +17,19 @@ endif()
 
 find_program(TREE_SITTER_CLI tree-sitter DOC "Tree-sitter CLI")
 
-add_custom_command(OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/parser.c"
-                   DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/grammar.json"
-                   COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
-                            --abi=${TREE_SITTER_ABI_VERSION}
-                   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-                   COMMENT "Generating parser.c")
+# One grammar directory per dialect
+set(TREE_SITTER_DIALECTS fpp)
 
-add_library(tree-sitter-fpp src/parser.c)
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/scanner.c)
-  target_sources(tree-sitter-fpp PRIVATE src/scanner.c)
-endif()
-target_include_directories(tree-sitter-fpp PRIVATE src)
+add_library(tree-sitter-fpp)
+foreach(dialect IN LISTS TREE_SITTER_DIALECTS)
+  add_custom_command(OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/${dialect}/src/parser.c"
+                     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${dialect}/src/grammar.json"
+                     COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
+                              --abi=${TREE_SITTER_ABI_VERSION}
+                     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${dialect}"
+                     COMMENT "Generating ${dialect}/src/parser.c")
+  target_sources(tree-sitter-fpp PRIVATE ${dialect}/src/parser.c ${dialect}/src/scanner.c)
+endforeach()
 
 target_compile_definitions(tree-sitter-fpp PRIVATE
                            $<$<BOOL:${TREE_SITTER_REUSE_ALLOCATOR}>:TREE_SITTER_REUSE_ALLOCATOR>
